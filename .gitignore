@@ -1,0 +1,25 @@
+.env
+.run/
+*.log
+
+backend/.venv/
+backend/__pycache__/
+backend/.pytest_cache/
+backend/**/__pycache__/
+
+frontend/node_modules/
+frontend/dist/
+
+storage/
+.gstack/
+
+# --- 대시보드에서 제외 (harness) ---
+/.claude/
+/.source/
+/plan.md
+/specs/
+/DESIGN.md
+/.dev.pids
+.dev.pids
+.dev-logs/
+.claude/

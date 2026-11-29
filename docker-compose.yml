@@ -1,0 +1,68 @@
+name: dataset-viewer
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-dataset_viewer}
+      POSTGRES_PASSWORD: ${POSTGRES_PASS:-}
+      POSTGRES_DB: ${POSTGRES_DB:-dataset_viewer}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backend:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-dataset_viewer}:${POSTGRES_PASS:-}@postgres:5432/${POSTGRES_DB:-dataset_viewer}
+      STORAGE_DIR: /app/storage
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:${FRONTEND_PORT}}
+      MAX_ZIP_BYTES: ${MAX_ZIP_BYTES}
+      MAX_EXTRACTED_BYTES: ${MAX_EXTRACTED_BYTES}
+      MAX_FILE_COUNT: ${MAX_FILE_COUNT}
+      MAX_COMPRESSION_RATIO: ${MAX_COMPRESSION_RATIO}
+      DISK_HEADROOM_FACTOR: ${DISK_HEADROOM_FACTOR}
+      ALLOWED_IMAGE_EXTS: ${ALLOWED_IMAGE_EXTS}
+    ports:
+      - "${BACKEND_PORT}:8000"
+    volumes:
+      - dataset_files:/app/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/health', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 6
+
+  frontend:
+    restart: unless-stopped
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        ALLOWED_IMAGE_EXTS: ${ALLOWED_IMAGE_EXTS}
+    ports:
+      - "${FRONTEND_PORT}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+volumes:
+  postgres_data:
+  dataset_files:
