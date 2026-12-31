@@ -32,7 +32,7 @@ export default defineConfig(({ command, mode, isPreview }) => {
   if (command === "serve" && !isPreview) {
     const backendPort = requiredPort(env.BACKEND_PORT, "BACKEND_PORT");
     config.server = {
-      host: true,
+      host: "127.0.0.1",
       port: requiredPort(env.FRONTEND_PORT, "FRONTEND_PORT"),
       strictPort: true,
       proxy: {
